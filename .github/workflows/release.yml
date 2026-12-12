@@ -11,8 +11,8 @@ concurrency:
   group: installers-${{ github.ref }}
   cancel-in-progress: true
 env:
-  VERSION: "1.1.0"
-  BUILD_NUMBER: "2"
+  VERSION: "1.1.1"
+  BUILD_NUMBER: "3"
   GH_TOKEN: ${{ github.token }}
 jobs:
   check:
@@ -63,12 +63,22 @@ jobs:
         shell: pwsh
         run: |
           $setup = "dist\SFSymbols-$env:VERSION-Windows-Universal.exe"
-          Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
+          Start-Process $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=desktopicon" -Wait
           $exe = "$env:LOCALAPPDATA\Programs\SFSymbols\SFSymbols.exe"
           $out = & $exe --version | Out-String
           if ($out -notlike "*$env:VERSION (build $env:BUILD_NUMBER,*") { throw "unexpected version: $out" }
           $fileVersion = (Get-Item $exe).VersionInfo
           if ($fileVersion.FilePrivatePart -ne [int]$env:BUILD_NUMBER) { throw "unexpected Windows build number: $($fileVersion.FilePrivatePart)" }
+          $icon = "$(Split-Path -Parent $exe)\SFSymbols.ico"
+          $sourceIcon = "crates\night-catalog\assets\app-icon.ico"
+          if ((Get-FileHash -LiteralPath $icon).Hash -ne (Get-FileHash -LiteralPath $sourceIcon).Hash) { throw "installed icon does not match source artwork" }
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($folder in @("DesktopDirectory", "Programs")) {
+            $linkPath = Join-Path ([Environment]::GetFolderPath($folder)) "SFSymbols.lnk"
+            if (!(Test-Path -LiteralPath $linkPath -PathType Leaf)) { throw "missing shortcut $linkPath" }
+            $link = $shell.CreateShortcut($linkPath)
+            if ($link.IconLocation -ine "$icon,0") { throw "incorrect icon on $linkPath" }
+          }
           Start-Process "$env:LOCALAPPDATA\Programs\SFSymbols\unins000.exe" -ArgumentList "/VERYSILENT" -Wait
           Start-Sleep 3
           if (Test-Path $exe) { throw "uninstall left the program behind" }
@@ -97,15 +107,15 @@ jobs:
     needs: draft
     permissions:
       contents: write
-    # Both build on Intel runners: macos-15 (arm64) runners were never acquired.
+    # Build both packages on Intel runners. The Apple Silicon package cross-compiles.
     runs-on: ${{ matrix.runner }}
     strategy:
       # One at a time: with both queued together neither was given a runner.
       max-parallel: 1
       matrix:
         include:
-          - { target: aarch64-apple-darwin, label: AppleSilicon-arm64, arch: arm64, runner: macos-15-intel }
-          - { target: x86_64-apple-darwin, label: Intel-x64, arch: x86_64, runner: macos-15-intel }
+          - { target: aarch64-apple-darwin, label: AppleSilicon-arm64, arch: arm64, runner: macos-26-intel }
+          - { target: x86_64-apple-darwin, label: Intel-x64, arch: x86_64, runner: macos-26-intel }
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2

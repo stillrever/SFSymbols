@@ -1,5 +1,5 @@
 fn main() {
-    const BUILD_NUMBER: u16 = 2;
+    const BUILD_NUMBER: u16 = 3;
     println!("cargo:rerun-if-changed=assets/app-icon.ico");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         // FileVersion carries the build number as its fourth part.
