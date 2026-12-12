@@ -17,7 +17,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible arm64
 ArchitecturesInstallIn64BitMode=x64compatible arm64
 SetupIconFile=..\crates\night-catalog\assets\app-icon.ico
-UninstallDisplayIcon={app}\SFSymbols.exe
+UninstallDisplayIcon={app}\SFSymbols.ico
 OutputDir=..\dist
 OutputBaseFilename=SFSymbols-{#Version}-Windows-Universal
 Compression=lzma2
@@ -27,13 +27,14 @@ WizardStyle=modern
 [Files]
 Source: "..\target\x86_64-pc-windows-msvc\release\sfsymbols.exe"; DestDir: "{app}"; DestName: "SFSymbols.exe"; Check: not IsArm64; Flags: ignoreversion
 Source: "..\target\aarch64-pc-windows-msvc\release\sfsymbols.exe"; DestDir: "{app}"; DestName: "SFSymbols.exe"; Check: IsArm64; Flags: ignoreversion
+Source: "..\crates\night-catalog\assets\app-icon.ico"; DestDir: "{app}"; DestName: "SFSymbols.ico"; Flags: ignoreversion
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Icons]
-Name: "{autoprograms}\SFSymbols"; Filename: "{app}\SFSymbols.exe"
-Name: "{autodesktop}\SFSymbols"; Filename: "{app}\SFSymbols.exe"; Tasks: desktopicon
+Name: "{autoprograms}\SFSymbols"; Filename: "{app}\SFSymbols.exe"; IconFilename: "{app}\SFSymbols.ico"
+Name: "{autodesktop}\SFSymbols"; Filename: "{app}\SFSymbols.exe"; IconFilename: "{app}\SFSymbols.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\SFSymbols.exe"; Description: "{cm:LaunchProgram,SFSymbols}"; Flags: nowait postinstall skipifsilent
